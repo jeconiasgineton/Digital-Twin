@@ -40,7 +40,7 @@ Legenda de dono:
 | 2.4 | Autenticação de operador (matrícula com PIN, crachá QR ou SSO) | Você | Substituir a ausência de login nos endpoints de operador |
 | 2.5 | Perfis de supervisor e acesso aos painéis (hoje o painel usa o token administrativo) | Você | Login de supervisor com permissões |
 | 2.6 | Visão de supervisor por equipe e zona com identificação individual só quando necessário | Você + Jurídico | Confirmar que a visão agregada atende a operação |
-| 2.7 | Substituir o token compartilhado por credenciais por cliente e rotação | Dev | Segurança de integração em produção |
+| 2.7 | ~~Substituir o token compartilhado por credenciais por cliente e rotação~~ **Feito**: credenciais por cliente guardadas como hash, com rotação por sobreposição (`app/auth.py`). Falta só cadastrar o cliente real | Dev | Segurança de integração em produção |
 | 2.8 | Persistência atual é um snapshot em SQLite. Migrar para tabelas quando o volume justificar | Dev | Escala e consultas históricas |
 | 2.9 | Hospedagem e região de dados (nuvem escolhida pelo cliente) | Cliente + Você | Deploy e contrato de dados |
 
@@ -88,4 +88,5 @@ Legenda de dono:
 - Supervisão agregada por zona, sem identificar operadores.
 - Atribuição global por pares, com prioridade e depois distância.
 - Interface instalável (PWA) com cache da casca da aplicação.
-- 47 testes.
+- Credenciais de integração por cliente, com hash e rotação (pendência 2.7).
+- 79 testes.

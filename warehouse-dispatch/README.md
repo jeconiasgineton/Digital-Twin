@@ -96,7 +96,29 @@ Configuração por variáveis de ambiente:
 
 - `WD_LAYOUT`: arquivo de layout do armazém.
 - `WD_DB`: caminho do SQLite. Sem ele, o estado fica só em memória.
-- `WD_ADMIN_TOKEN` e `WD_INTEGRATION_TOKEN`: sem eles, as rotas protegidas recusam todo acesso.
+- `WD_ADMIN_TOKEN`: token administrativo. Sem ele, as rotas administrativas recusam todo acesso.
+- `WD_INTEGRATION_CLIENTS`: credenciais de integração por cliente, guardadas só como hash SHA-256 (ver abaixo).
+- `WD_INTEGRATION_TOKEN`: token único de integração, mantido por compatibilidade. Equivale a um cliente chamado `legacy`.
+  Sem nenhum dos dois, as rotas de integração recusam todo acesso.
+
+### Credenciais de integração
+
+Cada cliente (WMS, integrador, ambiente de teste) recebe a sua. O servidor guarda só o hash, então um vazamento
+da configuração não revela o token.
+
+Gerar uma credencial (o token aparece uma única vez):
+
+```bash
+./.venv/bin/python -m app.auth new --client wms-armazem-demo
+```
+
+Coloque o hash impresso em `WD_INTEGRATION_CLIENTS`, por exemplo `{"wms-armazem-demo": ["<hash>"]}`.
+
+Rotação sem interromper a integração:
+
+1. Gere um novo token e adicione o novo hash junto do atual (no máximo dois por cliente).
+2. Passe o cliente a usar o novo token.
+3. Remova o hash antigo da configuração e reinicie o servidor.
 
 Eventos gerados: `task.offered`, `task.accepted`, `task.rejected`, `task.expired`, `task.arrived`, `task.completed`.
 

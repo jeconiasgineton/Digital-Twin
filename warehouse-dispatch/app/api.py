@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from .auth import LEGACY_CLIENT_ID, authenticate, hash_token, parse_clients
 from .domain import MAX_PRIORITY, MIN_PRIORITY, EquipmentType, RejectReason, Task, TaskSpec
 from .importer import parse_tasks_csv
 from .layout import Layout
@@ -96,11 +97,20 @@ def create_app(
     db_path: str | None = None,
     admin_token: str | None = None,
     integration_token: str | None = None,
+    integration_clients: dict[str, list[str]] | None = None,
 ) -> FastAPI:
     admin_token = admin_token if admin_token is not None else os.environ.get("WD_ADMIN_TOKEN")
     integration_token = (
         integration_token if integration_token is not None else os.environ.get("WD_INTEGRATION_TOKEN")
     )
+    # Clientes de integração: hashes por cliente (ver app/auth.py). O token único legado vira o cliente "legacy".
+    clients = dict(
+        integration_clients
+        if integration_clients is not None
+        else parse_clients(os.environ.get("WD_INTEGRATION_CLIENTS"))
+    )
+    if integration_token:
+        clients[LEGACY_CLIENT_ID] = [hash_token(integration_token)]
     db_path = db_path if db_path is not None else os.environ.get("WD_DB")
 
     warehouse_kwargs: dict[str, Any] = {"offer_timeout": timedelta(seconds=offer_timeout_seconds)}
@@ -136,8 +146,15 @@ def create_app(
 
         return check
 
+    def _integration_guard(request: Request) -> None:
+        # Sem nenhum cliente configurado, a rota fica fechada. Não existe acesso anônimo.
+        client_id = authenticate(request.headers.get("X-Integration-Token", ""), clients)
+        if client_id is None:
+            raise DispatchError("token inválido ou ausente", status_code=401)
+        request.state.integration_client = client_id
+
     admin_only = Depends(_guard("X-Admin-Token", admin_token))
-    integration_only = Depends(_guard("X-Integration-Token", integration_token))
+    integration_only = Depends(_integration_guard)
 
     @app.exception_handler(DispatchError)
     async def _handle_dispatch_error(_: Request, error: DispatchError) -> JSONResponse:
